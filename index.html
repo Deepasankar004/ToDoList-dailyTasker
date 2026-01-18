@@ -1,0 +1,1177 @@
+<!--no  reminder code-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart To-Do List</title>
+    <meta name="description" content="A simple and smart to-do list web app to manage daily tasks. Add, edit, complete, search and organize tasks easily. Responsive and user-friendly." />
+<style>
+  :root{  
+    --bg:#202937;
+    --panel:#0b1220;
+    --card:#101e33;
+    --muted:#9ab8a2;
+    --text:#e6f0fb;  
+    --accent:#2b55af;
+    --ok:#0f7c35;
+    --danger:#ba2121;  
+  }
+  [data-theme="light"]{  
+    --bg:#d1d2d3;
+    --panel:#f9f6f6;
+    --card:#b5b6b7;
+    --muted:#2a2a2b;
+    --text:#2a2a2b;
+    --accent:#2b55af;  
+  }  
+  *{
+    box-sizing:border-box;
+  }  
+  body{  
+    margin:0;
+    font-family:Inter,system-ui,Arial;
+    background:var(--bg);
+    color:var(--text);  
+    -webkit-font-smoothing:antialiased;
+    padding:28px;  
+  }
+  .wrap{
+    max-width:1000px;
+    margin:0 auto;
+    padding-bottom: 6px;
+    padding-top: 60px;
+} 
+.header{
+    position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  background-color: var(--panel);
+  z-index: 999;
+  padding: 10px 28px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}  
+h1{
+    font-size:24px;
+    margin:10px;
+    font-style:italic;
+}  
+.right{
+    margin-left:auto;
+    display:flex;
+    gap:8px;
+    align-items:center;
+}     
+.btn{
+    background:var(--accent);
+    color:#fff;
+    padding:8px 12px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+}  
+.btn.ghost{
+    background:#484848;
+    border:1px solid rgba(255,255,255,.06);
+    margin-right: 15px;
+  } 
+  #clearCompleted{
+    background-color: #484848;
+    border:1px solid rgba(255,255,255,.06);
+    margin-right: 15px;
+  }
+  #clearCompleted:hover{
+    background: var(--ok);
+  }
+  #count,#msg{
+    margin-right: 30px;
+  }
+  .panel{
+    background:var(--panel);
+    padding:14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,.03);
+    box-shadow:0 4px 15px rgba(2,6,23,.6);
+    margin-bottom:18px;
+  }  
+  .form-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:10px;
+  }  
+  input[type="text"], input[type="datetime-local"], textarea, select{  
+    width:100%;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,.06);
+    background:var(--card);
+    color:var(--text);
+    outline:none;
+    font-size:14px;  
+  }  
+  textarea{
+    min-height:100px;
+    resize:vertical;
+  }  
+  label{
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:6px;
+    display:block;
+  }  
+  /* list */  
+  .toolbar{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    justify-content:space-between;
+    margin:12px 0;
+  } 
+  .filters{
+    display:flex;
+    gap:15px;
+    margin-left: 20px;
+  } 
+  .chip{
+    padding:6px 10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.03);
+    cursor:pointer;
+    background:transparent;
+    color:var(--muted);
+  }  
+  .chip.active{
+    background:color-mix(in oklab, var(--accent) 14%, transparent);
+    border-color:var(--accent);
+    color:var(--accent);
+  }  
+  .list{
+    margin:0;
+     padding:0;
+    list-style:none;
+    display:grid;
+    gap:10px;
+  }  
+  .item {
+  display: grid;
+  grid-template-columns: 36px 1fr 120px;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "checkbox title actions"
+    "checkbox meta actions";
+  gap: 6px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.03);
+  background: linear-gradient(180deg, rgba(255,255,255,.01), transparent);
+  word-break: break-word;
+}
+
+   .item .title{
+    grid-area: title;
+  font-weight: 600;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  }  
+  .item .meta {
+  grid-area: meta;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: normal;
+  word-break: break-word;
+}
+.item .actions {
+  grid-area: actions;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  align-self: start;
+}
+  .icon{
+    padding:6px;
+    border-radius:8px;
+    border:3px solid rgba(255,255,255,.03);
+    background:transparent;
+    cursor:pointer;
+  }  
+  .icon:hover{
+    background-color: #414040;
+  }
+  .item[data-completed="true"] .title{
+    text-decoration:line-through;
+    color:var(--muted);
+  }   
+  .due-soon{
+    color:orange;
+    font-weight:700;
+  }  
+  .overdue{
+    color:var(--danger);
+    font-weight:700;
+  }  
+  .small{
+    font-size:13px;
+    color:var(--muted);
+  }  
+  .badge{
+    padding:6px 8px;
+    border-radius:999px;
+    font-size:12px;
+    background:rgba(255,255,255,.02);
+    }  
+  #cancelEdit:hover{
+    background-color: var(--danger);
+  }
+  #saveBtn:hover{
+    background-color: var(--ok);
+  }
+  .logo {
+  height: 40px;
+  width: 40px;
+  margin-left: 20px;
+  border-radius: 50%;       
+  object-fit: cover;        
+  border: 4px solid rgba(99, 99, 99, 0.499); 
+ }
+  .footer-card {
+  text-align: center;    
+  background: var(--panel);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.4);
+  padding:15px 20px;
+  color: var(--text);
+  width: 100%;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 15px;
+  box-sizing: border-box;
+}
+
+.footer-content {
+  font-size: 18px;
+  color: var(--muted);
+  font-style: italic;
+}
+.footer-row {
+  display: flex;
+  justify-content: space-between; /* left + right alignment */
+  align-items: flex-start;
+  flex-wrap: wrap;                
+  gap: 20px;
+}
+.footer-container1 {
+  background-color: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 25px;
+  /* flex: 1; */
+  min-width: 280px;
+  text-align: left;
+box-sizing: border-box;
+display: flex; 
+  justify-content: center;
+
+  flex: 2 1 400px; /* grow, shrink, min width */
+  height: auto;
+  flex-direction: column;
+
+}
+
+.str{
+  color: #6c5c03;
+}
+.str2{
+   color: #6c5c03;
+   font-size: medium;
+}
+.feedback-btn {
+  background: #3b82f6;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  transition: 0.3s;
+}
+.feedback-btn:hover {
+  background: #35fe2a;
+  color: black;
+  transform: scale(1.05);
+}
+
+/* 🔹 FEEDBACK POPUP (Main + View Popup) */
+.popup {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 999;
+  animation: fadeIn 0.3s ease;
+}
+
+/* Popup content box */
+.popup-content {
+  background: #ffffff;
+  color: #222;
+  padding: 25px 20px;
+  border-radius: 12px;
+  width: 320px;
+  max-width: 90%;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  animation: popupSlide 0.3s ease;
+}
+
+/* Heading */
+.popup-content h3 {
+  margin-bottom: 15px;
+  font-size: 1.2rem;
+  color: #333;
+}
+
+/* Input field */
+.popup-content input {
+  width: 90%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  outline: none;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease;
+}
+
+.popup-content input:focus {
+  border-color: #007bff;
+}
+
+/* Buttons area */
+.popup-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+
+/* Button styles */
+.popup-buttons button,
+#viewFeedback,
+#closeView {
+  background: #007bff;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+
+.popup-buttons button:hover,
+#viewFeedback:hover,
+#closeView:hover {
+  background: #0056b3;
+  transform: scale(1.05);
+}
+#submitFeedback{
+  background-color: #0f7c35;
+}
+#submitFeedback:hover{
+  background-color: #0f7c35;
+}
+
+/* Cancel button style */
+#cancelFeedback {
+  background: #dc3545;
+}
+#cancelFeedback:hover {
+  background: #b91c1c;
+}
+
+/* Feedback list (inside view popup) */
+#feedbackList {
+  text-align: left;
+  margin-top: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+#feedbackList ul {
+  list-style: disc;
+  margin-left: 20px;
+  padding: 0;
+}
+#feedbackList li {
+  margin: 5px 0;
+  color: #333;
+}
+.delete-feedback {
+  background: rgb(169, 168, 168);
+  border:1px solid black;
+  border-radius: 8px;
+  color: rgb(108, 2, 2);
+  cursor: pointer;
+  font-size: 10px;
+  margin-left: 5px;
+  transition: transform 0.2s ease;
+}
+.delete-feedback:hover {
+  transform: scale(1.2);
+}
+
+
+/* Animation effects */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popupSlide {
+  from { transform: translateY(-20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+
+/* --- Right container --- */
+.footer-container2 {
+  background-color: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  flex: 1 1 220px; 
+  height: auto;   
+  padding: 25px;
+  max-width: 220px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.footer-content h4 {
+  margin-bottom: 8px;
+}
+.footer-content p, .footer-content a {
+  margin: 0;
+}
+
+.a1,.a2{
+  color: #045eb8;
+  padding-right: 5px;
+  font-size: medium; 
+}
+.a1:hover,.a2:hover{
+  color: rgb(1, 144, 1);
+  font-size: medium;
+}
+
+/* Dropdown Menu */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background-color: var(--panel);
+  box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+  z-index: 1000;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 160px;
+}
+
+.dropdown-content a {
+  color: var(--text);
+  padding: 10px 14px;
+  text-decoration: none;
+  display: block;
+}
+
+.dropdown-content a:hover {
+  background-color: var(--card);
+}
+
+.dropdown.show .dropdown-content {
+  display: block;
+}
+.menu-close-icon {
+  float: right;
+  color: var(--text);
+  margin-left: 10px;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 15px;
+    gap: 15px;
+  }
+
+  .logo {
+    height: 40px;
+    width: 40px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 20px;
+    text-align: center;
+    margin: 0;
+  }
+
+  .right {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-left: 0;
+  }
+
+  .right span.small {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+
+  .btn.ghost,
+  #themeToggle {
+    flex: 1 1 48%;
+  }
+
+  .dropdown-content {
+    position: fixed !important;
+    top: 60px; 
+    left: 90px;
+    right: 90px;
+    width: auto;
+    max-width: 100%;
+    background-color: var(--panel);
+    border-radius: 12px;
+    box-shadow: 0px 4px 16px rgba(0,0,0,0.3);
+    z-index: 1000;
+  }
+
+  .dropdown-content a {
+    padding: 6px;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .item input[type="checkbox"] {
+    align-self: flex-start;
+  }
+
+  .item .actions {
+    align-self: stretch;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .filters {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .panel {
+    padding: 10px;
+  }
+  .footer-card {
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  input[type="text"], textarea, select {
+    font-size: 16px;
+  }
+  .item .title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .item .meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #count {
+    margin-right: 0;
+  }
+
+
+  .footer-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .footer-container1,
+  .footer-container2 {
+    width: 55%;
+    text-align: center;
+    padding: 15px;
+  }
+  body {
+    padding-top: 180px; /* 🔥 IMPORTANT */
+  }
+
+  .wrap {
+    padding-top: 0; /* remove desktop offset */
+  }
+
+}
+@media (max-width: 1024px) {
+  .footer-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .footer-container1,
+  .footer-container2 {
+    width: 90%;
+    max-width: 100%;
+    text-align: center;
+    height: auto;
+    padding: 20px;
+  }
+}
+
+</style>+
+</head>
+<body>
+    <!--header-->
+  <div class="header"> 
+    <img src="https://i.pinimg.com/736x/27/75/7d/27757d64fe8b7928c75789d61bb75f01.jpg" alt="Logo" class="logo"> 
+    <h1>To Do List</h1>  
+    <div class="right">    
+      <button id="themeToggle" class="btn ghost">🌓</button>  
+      <div class="dropdown">
+    <button class="btn ghost" id="menuBtn">☰</button>
+<div class="dropdown-content" id="dropdownMenu">
+  <a href="javascript:void(0);" onclick="toggleSection('addSection', this)">
+    ➕ Add Task <span class="menu-close-icon" style="display:none;">×</span>
+  </a>
+  <a href="javascript:void(0);" onclick="toggleSection('taskSection', this)">
+    📋 My Tasks <span class="menu-close-icon" style="display:none;">×</span>
+  </a>
+  <a href="javascript:void(0);" onclick="toggleSection('aboutSection', this)">
+    ℹ️ About <span class="menu-close-icon" style="display:none;">×</span>
+  </a>
+  <a href="javascript:void(0);" onclick="openFeedbackPopup()">
+  💬 Feedback
+</a>
+</div>
+  </div>
+    </div>  
+  </div> 
+
+  <div class="wrap"> 
+   <div class="grid">
+    <div id="addSection">   
+    <aside>  
+      <div class="panel">  
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">  
+          <div style="font-weight:700">Add / Edit Task</div>  
+        </div>  
+        <div>  
+          <label>Title</label>  
+          <input id="title" type="text" placeholder="Task title (required)">  
+        </div>  
+  
+        <div style="margin-top:8px">  
+          <label>Description</label>  
+          <textarea id="desc" placeholder="Task description (optional)"></textarea>  
+        </div>  
+  
+        <div style="display:flex;gap:8px;margin-top:12px">  
+          <button id="saveBtn" class="btn">Save Task</button>  
+          <button id="cancelEdit" class="btn ghost">Cancel</button>  
+        </div>  
+      </div>  
+    </aside> </div>
+     <div>  
+      <div id="taskSection">
+      <div class="panel">  
+        <div class="toolbar">  
+          <div style="display:flex;gap:8px;align-items:center">  
+            <input id="search" type="text" placeholder="Search tasks..." style="padding:8px;border-radius:8px;background:var(--card);border:1px solid rgba(255,255,255,.03);color:var(--text)">  
+            <div class="filters">  
+              <button class="chip active" data-filter="all">All</button>  
+              <button class="chip" data-filter="active">Active</button>  
+              <button class="chip" data-filter="completed">Completed</button>  
+            </div>  
+          </div>  
+          <div style="display:flex;gap:8px;align-items:center">  
+            <button id="clearCompleted" class="btn ghost">Clear Completed</button>  
+            <span id="count" class="small">0 items</span>  
+          </div>  
+        </div>  
+        <ul id="taskList" class="list" aria-live="polite"></ul>  
+      </div> 
+      </div> 
+     </div> 
+  </div>  
+</div> 
+
+<footer id="aboutSection" class="footer-card">
+  <h3 class="str1">--About--</h3>
+<div class="footer-row">
+    <div class="footer-container1" >
+     <h4 class="str">About this website :</h4>
+      <p>This website helps you organize and manage your daily tasks with ease. Stay productive, stay focused — your smart planner is here. We’d love to hear your thoughts — share your <button id="openPopup" class="feedback-btn">Feedback</button> about this website ! <strong class="str">THANKYOU</strong> </p>
+    </div>   
+  <div class="footer-container2">
+    <div class="footer-content">
+      <h4 class="str2">Design & Developed & Tested by :</h4>
+      <p><h3>S.Deepa</h3></p>
+      <!-- <a href="#" class="a1">linkedin</a> -->
+       <a href="mailto:deepasankar00419@gmail.com" class="a2">g-mail</a>
+    </div>
+  </div>
+  <div class="footer-container2">
+    <div class="footer-content">
+      <h4 class="str2">Developed & Tested by :</h4>
+      <p><h3>R.Dinesh</h3></p>
+      <a href="mailto:dinesh050720@gmail.com" class="a2">g-mail</a>
+    </div>
+  </div>
+  <div class="footer-container2">
+    <div class="footer-content">
+      <h4 class="str2">Developed & Tested by :</h4>
+      <p><h3>J.Priya</h3></p>
+      <a href="mailto:Priyajeeva232005@gmail.com" class="a2">g-mail</a>
+    </div>
+  </div>
+</div>
+</footer>
+    <!-- Feedback Popup -->
+<div id="feedbackPopup" class="popup">
+  <div class="popup-content">
+    <h3>Your Feedback</h3>
+    <input type="text" id="feedbackInput" placeholder="Write your feedback...">
+    <div class="popup-buttons">
+      <button id="cancelFeedback">Cancel</button>
+      <button id="submitFeedback">Submit</button>
+    </div>
+    <button id="viewFeedback">View Feedback</button>
+  </div>
+</div>
+
+<!-- 🔹 New popup for viewing all feedbacks -->
+<div id="viewPopup" class="popup">
+  <div class="popup-content">
+    <h3>All Feedbacks</h3>
+    <div id="feedbackList"></div>
+    <div class="popup-buttons">
+      <button id="closeView">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ✅ HTML elements connect panrom
+  const taskList = document.getElementById('taskList');
+  const titleInput = document.getElementById('title');
+  const descInput = document.getElementById('desc');
+  const saveBtn = document.getElementById('saveBtn');
+  const cancelEdit = document.getElementById('cancelEdit');
+  const searchInput = document.getElementById('search');
+  const clearCompleted = document.getElementById('clearCompleted');
+  const countSpan = document.getElementById('count');
+  const themeToggle = document.getElementById('themeToggle');
+  const filterButtons = document.querySelectorAll('.chip');
+
+
+
+  // ✅ Task list & state variables
+  let tasks = [];
+  let editIndex = null;
+  let currentFilter = 'all';
+
+  // ✅ localStorage-la irundhu tasks load pannrom
+  const saved = localStorage.getItem('todo-tasks');
+  if (saved) {
+    tasks = JSON.parse(saved);
+  }
+
+
+   // ✅ localStorage-la tasks save pannura function
+  function saveTasksToLocalStorage() {
+    localStorage.setItem('todo-tasks', JSON.stringify(tasks));
+  }
+
+// ✅ Save button - Add or Update task
+  saveBtn.addEventListener('click', () => {
+    const title = titleInput.value.trim();
+    const desc = descInput.value.trim();
+
+    if (!title) {
+      alert('Title is required');
+      return;
+    }
+    const task = {
+  title,
+  desc,
+  completed: editIndex !== null ? tasks[editIndex].completed : false,
+  createdAt: editIndex !== null ? tasks[editIndex].createdAt : new Date().toISOString()
+};
+
+
+    if (editIndex !== null) {
+      tasks[editIndex] = task; // 🔄 Update
+      editIndex = null;
+    } else {
+      tasks.push(task); // ➕ Add new
+    }
+
+    clearForm();
+    saveTasksToLocalStorage();
+renderTasks();
+
+  });
+
+// ❌ Cancel button - clear form
+  cancelEdit.addEventListener('click', () => {
+    clearForm();
+  });
+
+// 🧼 Clear form fields
+  function clearForm() {
+    titleInput.value = '';
+    descInput.value = '';
+    editIndex = null;
+  }
+
+// ✅ Show all tasks based on filter & search
+  function renderTasks() {
+    taskList.innerHTML = '';
+
+    const filtered = tasks.filter(task => {
+      if (currentFilter === 'active') return !task.completed;
+      if (currentFilter === 'completed') return task.completed;
+      return true;
+    }).filter(task => {
+      const query = searchInput.value.toLowerCase();
+      return task.title.toLowerCase().includes(query) || task.desc.toLowerCase().includes(query);
+    });
+
+   filtered.forEach((task) => {
+
+  const index = tasks.indexOf(task); // ✅ correct index
+
+  const li = document.createElement('li');
+  li.className = 'item';
+  li.setAttribute('data-completed', task.completed);
+
+  li.innerHTML = `
+    <input type="checkbox" class="cb"
+      ${task.completed ? 'checked' : ''}
+      onchange="toggleComplete(${index})">
+
+    <div>
+      <div class="title">${task.title}</div>
+      <div class="meta">
+        ${task.desc ? task.desc + ' · ' : ''} 
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="icon" onclick="editTask(${index})">✏️</button>
+      <button class="icon" onclick="deleteTask(${index})">🗑️</button>
+      <button class="icon share-btn" data-index="${index}">🔗</button>
+    </div>
+  `;
+
+  taskList.appendChild(li);
+});
+
+
+    countSpan.textContent = `${filtered.length} items`;
+  }
+
+// 🔗 Share Task
+window.shareTask = function(index) {
+  const task = tasks[index];
+  const shareText = `📌 Task: ${task.title}
+📝 ${task.desc || 'No description'}`;
+
+  if (navigator.share) {
+    navigator.share({
+      title: 'To-Do Task',
+      text: shareText,
+    }).catch(err => {
+      console.error('Share cancelled or failed', err);
+    });
+  } else {
+    navigator.clipboard.writeText(shareText).then(() => {
+      alert("📋 Task copied to clipboard!");
+    }, () => {
+      alert("❌ Couldn't copy to clipboard.");
+    });
+  }
+};
+
+
+// ✅ Complete task toggle
+  window.toggleComplete = function(index) {
+    tasks[index].completed = !tasks[index].completed;
+    renderTasks();
+    saveTasksToLocalStorage(); // ✅ Save changes
+  };
+
+// ✏️ Edit task
+  window.editTask = function(index) {
+    const task = tasks[index];
+    titleInput.value = task.title;
+    descInput.value = task.desc;
+    editIndex = index;
+  };
+
+// 🗑️ Delete task
+  window.deleteTask = function(index) {
+    if (confirm("Delete this task?")) {
+      tasks.splice(index, 1);
+      renderTasks();
+      saveTasksToLocalStorage(); // ✅ Save after delete
+    }
+  };
+
+// 🔍 Search filter
+  searchInput.addEventListener('input', renderTasks);
+
+// 🧹 Clear completed tasks
+  clearCompleted.addEventListener('click', () => {
+    tasks = tasks.filter(task => !task.completed);
+    renderTasks();
+    saveTasksToLocalStorage(); // ✅ Save after clearing
+  });
+
+// 🔘 Filter buttons: All, Active, Completed
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.getAttribute('data-filter');
+      renderTasks();
+    });
+  }); 
+
+// 🌓 Theme toggle (dark/light)
+  themeToggle.addEventListener('click', () => {
+    const html = document.documentElement;
+    if (html.getAttribute('data-theme') === 'light') {
+      html.removeAttribute('data-theme');
+    } else {
+      html.setAttribute('data-theme', 'light');
+    }
+  });
+
+// 📂 Dropdown menu toggle
+const menuBtn = document.getElementById('menuBtn');
+const dropdown = document.querySelector('.dropdown');
+
+menuBtn.addEventListener('click', () => {
+  dropdown.classList.toggle('show');
+});
+
+// Close menu when clicking outside
+document.addEventListener('click', function(event) {
+  if (!dropdown.contains(event.target) && event.target !== menuBtn) {
+    dropdown.classList.remove('show');
+  }
+});
+
+//menu show section
+function toggleSection(sectionId, anchorEl) {
+  const allSections = ['addSection', 'taskSection', 'aboutSection'];
+  const allMenuLinks = document.querySelectorAll('.dropdown-content a');
+
+
+
+  // Check if this section is the only one visible
+  const selectedSection = document.getElementById(sectionId);
+  const isOnlyVisible = allSections.every(id => {
+    const el = document.getElementById(id);
+    return id === sectionId ? el.style.display === 'block' : el.style.display === 'none';
+  });
+
+  if (isOnlyVisible) {
+    // Show all sections
+    allSections.forEach(id => {
+      document.getElementById(id).style.display = 'block';
+    });
+
+    // Hide all ❌ icons
+    allMenuLinks.forEach(link => {
+      const icon = link.querySelector('.menu-close-icon');
+      if (icon) icon.style.display = 'none';
+    });
+
+    return;
+  }
+
+  // Show only selected section, hide others
+  allSections.forEach(id => {
+    const el = document.getElementById(id);
+    el.style.display = id === sectionId ? 'block' : 'none';
+  });
+
+  // Show ❌ only on selected menu
+  allMenuLinks.forEach(link => {
+    const icon = link.querySelector('.menu-close-icon');
+    if (!icon) return;
+
+    if (link.innerText.includes('Add Task') && sectionId === 'addSection') {
+      icon.style.display = 'inline';
+    } else if (link.innerText.includes('My Tasks') && sectionId === 'taskSection') {
+      icon.style.display = 'inline';
+    } else if (link.innerText.includes('About') && sectionId === 'aboutSection') {
+      icon.style.display = 'inline';
+    } else {
+      icon.style.display = 'none';
+    }
+  });
+}
+
+//optional for feddback 
+function openFeedbackPopup() {
+  document.getElementById("feedbackPopup").style.display = "flex";
+  document.getElementById("dropdownMenu").classList.remove("show");
+}
+
+
+
+// 🟢 On load, show all sections and hide ❌ icons
+['addSection', 'taskSection', 'aboutSection'].forEach(id => {
+  document.getElementById(id).style.display = 'block';
+});
+document.querySelectorAll('.menu-close-icon').forEach(icon => {
+  icon.style.display = 'none';
+});
+
+// 📱 Fix Share button click for all (desktop/mobile)
+document.addEventListener('click', function(e) {
+  if (e.target && e.target.classList.contains('share-btn')) {
+    const index = e.target.getAttribute('data-index');
+    shareTask(index);
+  }
+});
+
+//🔚 Final Setup
+renderTasks();
+
+//feedback popup code 
+
+const openPopup = document.getElementById('openPopup');
+const popup = document.getElementById('feedbackPopup');
+const cancelBtn = document.getElementById('cancelFeedback');
+const submitBtn = document.getElementById('submitFeedback');
+const viewBtn = document.getElementById('viewFeedback');
+const feedbackInput = document.getElementById('feedbackInput');
+
+const viewPopup = document.getElementById('viewPopup');
+const feedbackList = document.getElementById('feedbackList');
+const closeView = document.getElementById('closeView');
+
+// --- set your admin password here ---
+const adminPassword = '@321123'; // change if you want
+
+// 🟢 Open feedback popup
+openPopup.onclick = () => popup.style.display = 'flex';
+
+// 🔴 Cancel feedback popup
+cancelBtn.onclick = () => {
+  popup.style.display = 'none';
+  feedbackInput.value = '';
+};
+
+// ✅ Submit feedback
+submitBtn.onclick = () => {
+  const feedback = feedbackInput.value.trim();
+  if (feedback === '') {
+    alert('Please enter your feedback!');
+    return;
+  }
+
+  let stored = JSON.parse(localStorage.getItem('feedbacks')) || [];
+  stored.push(feedback);
+  localStorage.setItem('feedbacks', JSON.stringify(stored));
+  alert('✅ Thank you for your feedback!');
+  feedbackInput.value = '';
+  popup.style.display = 'none';
+};
+
+// 👀 View feedbacks with password check
+viewBtn.onclick = () => {
+  const pass = prompt('Enter admin password to view feedbacks:');
+  if (pass === null) return; // user pressed cancel
+
+  if (pass === adminPassword) {
+    const stored = JSON.parse(localStorage.getItem('feedbacks')) || [];
+    showFeedbacks(stored);
+    popup.style.display = 'none';
+    viewPopup.style.display = 'flex';
+  } else {
+    alert('Incorrect password!');
+  }
+};
+
+// ❌ Close view popup
+closeView.onclick = () => viewPopup.style.display = 'none';
+
+// 🧾 Show feedbacks with delete option
+function showFeedbacks(stored) {
+  feedbackList.innerHTML = '';
+
+  if (stored.length === 0) {
+    feedbackList.innerHTML = '<p>No feedbacks yet.</p>';
+    return;
+  }
+
+  const ul = document.createElement('ul');
+  stored.forEach((f, index) => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      ${f} 
+      <button class="delete-feedback" onclick="deleteFeedback(${index})">❌</button>
+    `;
+    ul.appendChild(li);
+  });
+  feedbackList.appendChild(ul);
+}
+
+// 🗑️ Delete a single feedback
+function deleteFeedback(index) {
+  if (confirm('Delete this feedback?')) {
+    let stored = JSON.parse(localStorage.getItem('feedbacks')) || [];
+    stored.splice(index, 1);
+    localStorage.setItem('feedbacks', JSON.stringify(stored));
+    showFeedbacks(stored);
+  }
+}
+</script>
+</body>
+</html>
